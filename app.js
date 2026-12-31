@@ -51,8 +51,7 @@ function toast(message) {
 function heading(titleText,to) {
   return `<div class="heading"><h2>${titleText}</h2>${to?`<a href="#${to}">Xem tất cả ${icon('arrow',16)}</a>`:''}</div>`;
 }
-function source(section, name='ESPN') {
-  const updated=data[section].updated;
+function source(section, name='ESPN', updated=data[section].updated) {
   return `<p class="source">${name} · Cập nhật ${clock(updated)} ngày ${date(updated)}${Date.now()-Date.parse(updated)>86400000?' · Dữ liệu có thể đã cũ':''}</p>`;
 }
 function hero(m) {
@@ -154,7 +153,7 @@ function render(){
 function navigate(){
   modal.close();
   league='all'; fixtureTab='next';
-  if(location.hash!=='#news'){newsTab='latest';searchTerm='';}
+  if(location.hash!=='#news'){newsTab='latest';newsSource='all';searchTerm='';}
   pendingRender=false;
   render();
   window.scrollTo(0,0);
@@ -188,9 +187,9 @@ function reminders(m){
 function settings(){
   sheet('United VN',`<h3>Cài trên iPhone</h3><p>Mở trang này bằng Safari, chạm Chia sẻ ${icon('share',16)}, chọn <b>Thêm vào Màn hình chính</b> rồi chạm Thêm.</p>
     <h3>Dữ liệu ứng dụng</h3><p>Giờ Việt Nam (UTC+7) · Máy chủ kiểm tra dữ liệu mỗi 30 phút. Khi có trận, app kiểm tra tỷ số mỗi phút trong lúc mở. Dữ liệu có thể chậm tùy nguồn.</p>
-    ${data?['games','table','news','squad'].filter(k=>data[k]).map((k,i)=>source(k,['Lịch đấu','Bảng xếp hạng','Tin tức','Đội hình'][i])).join(''):''}
+    ${data?['games','table','news','squad'].filter(k=>data[k]).map((k,i)=>k==='news'?sourceDates():source(k,['Lịch đấu','Bảng xếp hạng','Tin tức','Đội hình'][i])).join(''):''}
     ${squadButton()}<button class="secondary" data-action="refresh">${icon('refresh')}Tải lại dữ liệu</button>
-    <p>Ứng dụng của người hâm mộ, độc lập với Manchester United. Dữ liệu bóng đá từ ESPN. Tin tức và ảnh bài viết từ VnExpress.</p>`);
+    <p>Ứng dụng của người hâm mộ, độc lập với Manchester United. Dữ liệu bóng đá từ ESPN. Tin tóm tắt và ảnh từ 24h và Bóng Đá 24h.</p>`);
 }
 async function share(m){
   const text=`${title(m)} · ${m.score?.join(' - ') || kick(m)} · ${date(m.date)} (giờ Việt Nam) · ${m.venue}`;
@@ -345,7 +344,7 @@ function connection(isOffline){
 }
 function validData(d){
   return d?.games?.items?.length && d.games.items.every(m=>m.home?.name&&m.away?.name&&Number.isFinite(Date.parse(m.date))&&/^\d+$/.test(m.id)) &&
-    d?.table?.items?.rows?.length===20 && d?.news?.items?.length>0 && ['games','news','table'].every(k=>Number.isFinite(Date.parse(d[k].updated)));
+    d?.table?.items?.rows?.length===20 && d?.news?.items?.length>0 && d.news.items.every(a=>outlets.includes(a.source)) && ['games','news','table'].every(k=>Number.isFinite(Date.parse(d[k].updated)));
 }
 function accept(updated){
   if(!validData(updated)) throw Error('Dữ liệu không đầy đủ');

@@ -310,3 +310,11 @@ body:has(dialog[open]){overflow:hidden}
 .context button+button{margin-top:6px;border-top:1px solid var(--line);padding-top:11px}
 @media(min-width:601px){.news .story:not(.lead) .art{width:160px;height:96px}}
 @media(max-width:600px){.story:not(.lead) .art{width:104px;height:71px}.reader .story:not(.lead) .art{width:86px;height:64px}}
+.outlets{display:flex;gap:8px;margin:-3px 0 17px}
+.outlets button{font-size:13px;font-weight:600;color:#c4c5ce;border:1px solid #ffffff18;min-height:36px;padding:0 14px;border-radius:20px;white-space:nowrap}
+.outlets button[aria-pressed=true]{color:#ff7a85;background:#ea233824;border-color:#ff526259}
+.news .source+.source{margin-top:-10px}
+@media(max-width:600px){
+  .outlets{gap:5px}
+  .outlets button{flex:1 0 auto;font-size:clamp(11px,3.1vw,13px);padding:0 5px}
+}

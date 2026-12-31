@@ -4,27 +4,30 @@ import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
-from html.parser import HTMLParser
 from pathlib import Path
 from urllib.request import Request, urlopen
 
 from PIL import Image
+
+if __package__:
+    from .news_feed import PAGES, refresh_news
+else:
+    from news_feed import PAGES, refresh_news
 
 BASE = 'https://lacayroi.github.io/ManU/'
 API = 'https://site.api.espn.com/apis/'
 SCHEDULE = API + 'site/v2/sports/soccer/all/teams/360/schedule'
 STANDINGS = API + 'v2/sports/soccer/eng.1/standings'
 SQUAD = API + 'site/v2/sports/soccer/eng.1/teams/360/roster'
-NEWS = 'https://vnexpress.net/chu-de/manchester-united-116'
 now = datetime.now(timezone.utc).replace(microsecond=0)
 stamp = now.isoformat()
 path = Path('data.json')
 
 
-def get(url):
+def get(url, limit=None):
     request = Request(url, headers={'User-Agent': 'Mozilla/5.0 (compatible; UnitedVN/1.0; +'+BASE+')'})
-    with urlopen(request, timeout=20) as response:
-        return response.read()
+    with urlopen(request, timeout=8 if limit else 20) as response:
+        return response.read(limit)
 
 
 def team_info(team):
@@ -89,60 +92,6 @@ def squad():
     if len(players) < 11:
         raise ValueError('Incomplete squad')
     return {'season':result['season']['displayName'].split()[0], 'players':players}
-
-
-class NewsParser(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.articles = {}
-        self.item = None
-        self.description = self.skip = False
-
-    def handle_starttag(self, tag, attrs):
-        a = dict(attrs)
-        if tag == 'article' and a.get('data-publishtime', '').isdigit():
-            self.item = {'time': int(a['data-publishtime'])}
-            self.description = self.skip = False
-        if self.item is None:
-            return
-        if tag == 'a' and a.get('title') and a.get('href', '').startswith('https://vnexpress.net/'):
-            self.item.setdefault('title', a['title'])
-            self.item.setdefault('url', a['href'])
-        if tag == 'img':
-            src = a.get('data-src') or a.get('src', '')
-            if re.match(r'https://[a-z0-9-]+\.vnecdn\.net/', src):
-                self.item.setdefault('image', src)
-        if tag == 'p' and 'description' in a.get('class','').split():
-            self.description = True
-        if tag == 'span' and self.description:
-            if 'meta-news' in a.get('class',''):
-                self.description = False
-            elif 'location-stamp' in a.get('class',''):
-                self.skip = True
-
-    def handle_data(self, text):
-        if self.item and self.description and not self.skip:
-            self.item['intro'] = self.item.get('intro','') + text
-
-    def handle_endtag(self, tag):
-        if tag == 'span':
-            self.skip = False
-        if tag == 'p':
-            self.description = False
-        if tag == 'article' and self.item:
-            self.item['intro'] = ' '.join(self.item.get('intro','').split())
-            if 'url' in self.item and 'image' in self.item and self.item['intro']:
-                self.articles[self.item['url']] = self.item
-            self.item = None
-
-
-def news():
-    parser = NewsParser()
-    parser.feed(get(NEWS).decode())
-    articles = sorted(parser.articles.values(), key=lambda a: -a['time'])
-    if not articles:
-        raise ValueError('Empty news feed')
-    return articles[:18]
 
 
 def logo(team_id):
@@ -267,11 +216,17 @@ def main():
         try:
             previous = json.loads(get(BASE+'data.json'))
             for section in ('games','table','news','squad'):
+                if section == 'news' and not previous.get('news',{}).get('sources'):
+                    continue
                 if section in previous and previous[section]['updated'] > data.get(section,{}).get('updated',''):
                     data[section] = previous[section]
         except Exception as error:
             print('No previous deployment:', error)
-    sources = {'games':schedule,'table':table,'news':news,'squad':squad}
+    saved_news = data.get('news',{})
+    if not any(k in PAGES for k in saved_news.get('sources',{})):
+        data.pop('news',None)
+    players = data.get('squad',{}).get('items',{}).get('players',[])
+    sources = {'games':schedule,'table':table,'news':lambda: refresh_news(saved_news,players,get,now),'squad':squad}
     with ThreadPoolExecutor(max_workers=4) as pool:
         requests = {key:pool.submit(fetch) for key,fetch in sources.items()}
         for key, task in requests.items():
@@ -281,7 +236,7 @@ def main():
                     old = data.get(key,{}).get('items',[])
                     if any(m['date'] > stamp and m['status']=='pre' for m in old) and not any(m['status']=='pre' for m in items):
                         raise ValueError('Missing future fixtures')
-                data[key] = {'updated': stamp, 'items': items}
+                data[key] = items if key=='news' else {'updated': stamp, 'items': items}
             except Exception as error:
                 print(f'::warning::{key}: {error}')
                 if key not in data:

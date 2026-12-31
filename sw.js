@@ -10,7 +10,7 @@ async function freshData(cache,file='data.json'){
     const response=await fetch(file,{cache:'no-store',signal:controller.signal});
     if(!response.ok) throw Error();
     const data=await response.clone().json();
-    if(file==='data.json'?(!data?.games?.items?.length || data.table?.items?.rows?.length!==20 || !data.news?.items?.length):!Object.keys(data).length)
+    if(file==='data.json'?(!data?.games?.items?.length || data.table?.items?.rows?.length!==20 || !data.news?.items?.length || !data.news.sources):!Object.keys(data).length)
       throw Error();
     await cache.put(file,response.clone()).catch(()=>{});
     return response;
