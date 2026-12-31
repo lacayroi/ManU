@@ -1,0 +1,15 @@
+{
+  "id":"./",
+  "name":"United VN • Fan Manchester United",
+  "short_name":"United VN",
+  "lang":"vi",
+  "start_url":"./",
+  "scope":"./",
+  "display":"standalone",
+  "theme_color":"#0c0d10",
+  "background_color":"#0c0d10",
+  "icons":[
+    {"src":"assets/icon192.png","type":"image/png","sizes":"192x192"},
+    {"src":"assets/icon512.png","type":"image/png","sizes":"512x512"}
+  ]
+}
