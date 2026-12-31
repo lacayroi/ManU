@@ -14,7 +14,10 @@
 
 - Chạm vào tên sân hoặc dòng trận đấu để xem phong độ và đối đầu. Kết quả có thêm thống kê, cầu thủ ghi bàn và đội hình xuất phát khi ESPN cung cấp.
 - Mở **BXH → Đội hình MU** để xem số lần ra sân, bàn thắng và kiến tạo ở Premier League.
-- **Tin tức** có bộ lọc theo nguồn, tìm kiếm không dấu, bản tin trước và sau trận, tin tóm tắt có ghi nguồn và mục **Đã lưu**. Danh sách tối đa 60 bản tin được lưu trên thiết bị. Ứng dụng không mở trang báo khi chạm vào tin. Nút sao chép lấy địa chỉ bài gốc.
+- **Tin tức → Toàn bài** mở bài gốc trong khung đọc ngay tại United VN khi trang báo cho phép, cùng các bản tin trước và sau trận của ứng dụng. Bấm **Tóm tắt** để xem nhanh nội dung chính và dữ liệu liên quan. Đóng khung để quay lại danh sách.
+- **Tin ngắn** tập hợp tin từ các trang hạn chế hiển thị trong ứng dụng. Chọn **Sao chép liên kết nguồn** để lấy địa chỉ bài gốc.
+- **Đã lưu** giữ tối đa 60 tin trên thiết bị. Cần mạng để đọc nguyên bài từ trang báo. Khi ngoại tuyến, bạn vẫn đọc được bản tóm tắt đã lưu và bài do United VN tạo.
+- Khung hiển thị bài báo chỉ tải khi bạn chọn bài và được gỡ khi đóng. Trang báo không được chạy mã trong khung, mở cửa sổ mới hoặc thay thế ứng dụng. Một số hình ảnh, video và tính năng tương tác của báo có thể không hiển thị.
 - Dữ liệu đã lưu hiển thị trước. App kiểm tra bản mới sau mỗi 5 phút khi đang mở, khi trở lại sau hơn một phút và khi có mạng trở lại. Nếu máy chủ không phản hồi, app thử lại sau một phút.
 - Trong 4 giờ kể từ lúc bóng lăn hoặc cho đến khi có kết quả, app hỏi bảng tỷ số ESPN mỗi phút trong lúc hiển thị. Nếu trình duyệt hoặc nguồn chặn yêu cầu, app dùng lần cập nhật gần nhất từ GitHub Pages. Mục thống kê chi tiết tải riêng khi người dùng cần.
 

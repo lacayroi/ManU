@@ -24,10 +24,13 @@ stamp = now.isoformat()
 path = Path('data.json')
 
 
-def get(url, limit=None):
+def get(url, limit=None, *, with_headers=False):
     request = Request(url, headers={'User-Agent': 'Mozilla/5.0 (compatible; UnitedVN/1.0; +'+BASE+')'})
     with urlopen(request, timeout=8 if limit else 20) as response:
-        return response.read(limit)
+        raw = response.read(limit)
+        if with_headers:
+            return raw, {k.lower():v for k,v in response.headers.items()}, response.geturl()
+        return raw
 
 
 def team_info(team):

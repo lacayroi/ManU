@@ -106,7 +106,7 @@ function home() {
     ${heading('Lịch thi đấu','calendar')}<section class="panel">${more.slice(0,3).map(row).join('')||'<p class="blank">Chưa có thêm lịch đấu.</p>'}</section>
     ${lastGame()}
     ${heading('Bảng xếp hạng','table')}${standings(true)}
-    </div><div>${heading('Tin mới nhất','news')}<div class="stories">${data.news.items.slice(0,4).map(article).join('')}</div></div></div>
+    </div><div>${heading('Tin đọc toàn bài','news')}<div class="stories">${homeNews()}</div></div></div>
     ${source('games','Giờ Việt Nam (UTC+7) · ESPN')}`;
 }
 function fixtures(){
@@ -153,7 +153,7 @@ function render(){
 function navigate(){
   modal.close();
   league='all'; fixtureTab='next';
-  if(location.hash!=='#news'){newsTab='latest';newsSource='all';searchTerm='';}
+  if(location.hash!=='#news'){newsTab='full';newsSource='all';searchTerm='';}
   pendingRender=false;
   render();
   window.scrollTo(0,0);

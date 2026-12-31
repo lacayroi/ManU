@@ -25,8 +25,21 @@ class NewsTest(TestCase):
             URL_B: metadata('Bàn thắng của Rashford', 'article:published_time', '2026-12-31T07:00:00+00:00')
         }
 
-    def get(self, url, limit=None):
-        return self.pages[url][:limit]
+    def get(self, url, limit=None, *, with_headers=False):
+        content = self.pages[url][:limit]
+        headers = {'x-frame-options':'SAMEORIGIN'} if url==URL_B else {}
+        return (content, headers, url) if with_headers else content
+
+    def test_frame_restrictions_and_recheck(self):
+        news = refresh_news({}, [], self.get, NOW)
+        self.assertEqual({a['url']:a['embed'] for a in news['items']}, {URL_A:True,URL_B:False})
+        def locked(url, limit=None, *, with_headers=False):
+            result = self.get(url,limit,with_headers=with_headers)
+            if url==URL_A:
+                result[1]['content-security-policy'] = "frame-ancestors 'self'"
+            return result
+        updated = refresh_news(news, [], locked, NOW+timedelta(days=1))
+        self.assertFalse(any(a['embed'] for a in updated['items']))
 
     def test_times_filter_and_cache(self):
         news = refresh_news({}, [], self.get, NOW)
@@ -44,10 +57,10 @@ class NewsTest(TestCase):
             with self.subTest(source=source):
                 news = refresh_news({}, [], self.get, NOW)
                 news['items'].append({'url':'https://other.example/invalid.html'})
-                def fail_one(url, limit=None):
+                def fail_one(url, limit=None, *, with_headers=False):
                     if url == PAGES[source]:
                         raise TimeoutError('test')
-                    return self.get(url, limit)
+                    return self.get(url, limit, with_headers=with_headers)
                 result = refresh_news(news, [], fail_one, NOW+timedelta(minutes=30))
                 self.assertEqual(result['sources'][source],NOW.isoformat())
                 self.assertNotEqual(result['updated'],NOW.isoformat())

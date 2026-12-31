@@ -75,7 +75,13 @@ class Metadata(HTMLParser):
 
 def read_item(source, url, thumbnail, get, now, names):
     parser = Metadata()
-    parser.feed(get(url, limit=16384).decode('utf-8', errors='replace'))
+    raw, headers, final_url = get(url, limit=16384, with_headers=True)
+    if not allowed(final_url, source):
+        return None
+    # Leave articles subject to framing restrictions in the brief news section.
+    embed = (not headers.get('x-frame-options') and
+             'frame-ancestors' not in headers.get('content-security-policy','').lower())
+    parser.feed(raw.decode('utf-8', errors='replace'))
     meta = parser.values
     published = datetime.fromisoformat(meta.get('article:published_time') or meta['pubdate'])
     title = meta['og:title']
@@ -87,6 +93,7 @@ def read_item(source, url, thumbnail, get, now, names):
         return None
     image = thumbnail or meta.get('og:image','')
     return dict(source=source, time=int(published.timestamp()), url=url, title=title,
+                embed=embed, checked=int(now.timestamp()),
                 intro=intro[:500], image=image if allowed(image,source,image=True) else '')
 
 
@@ -98,7 +105,7 @@ def channel(source, get, saved, now, names):
 
     def load(pair):
         url, thumbnail = pair
-        if url in saved:
+        if url in saved and now.timestamp()-saved[url].get('checked',0) < 86400:
             return saved[url]
         try:
             return read_item(source,url,thumbnail,get,now,names)
