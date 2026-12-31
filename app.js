@@ -57,26 +57,29 @@ function source(section, name='ESPN') {
 }
 function hero(m) {
   if(!m) return '<div class="panel blank">Chưa có trận mới được ấn định giờ. <a href="#calendar">Xem lịch đấu</a></div>';
+  const active=m===activeGame();
+  const live=m.status==='in';
   const team = t=>`<div class="club">${badge(t)}<strong>${esc(t.name)}</strong></div>`;
   return `<section class="hero">
-    <div class="eyebrow"><i></i> TRẬN TIẾP THEO</div>
+    <div class="eyebrow"><i></i> ${live?'ĐANG THI ĐẤU':active?'CHỜ CẬP NHẬT':'TRẬN TIẾP THEO'}</div>
     ${button('share','Chia sẻ trận đấu','share',m.id)}
     <div class="competition">${icon('trophy',18)} ${esc(m.league)}</div>
     <div class="faceoff">${team(m.home)}
-      <div class="center"><div class="time">${kick(m)}</div>
-      <div class="date">${day(m.date)}, ${date(m.date).slice(0,5)}</div></div>
+      <div class="center"><div class="time">${live&&m.score?esc(m.score.join('–')):kick(m)}</div>
+      <div class="date">${live?esc(m.minute||'Đang diễn ra'):day(m.date)+', '+date(m.date).slice(0,5)}</div></div>
       ${team(m.away)}</div>
-    <div class="venue">${icon('pin',16)} ${esc(m.venue || 'Chờ xác nhận sân')}</div>
-    <div id="countdown" data-start="${m.date}"></div>
+    <button class="venue" data-action="details" data-id="${m.id}">${icon('pin',16)} ${esc(m.venue || 'Chờ xác nhận sân')} ${icon('arrow',15)}</button>
+    ${active?`<div class="liveInfo">${live?'Tỷ số lúc '+clock(m.checked||data.games.updated):'Đang chờ xác nhận từ ESPN'}</div>
+    <div class="actions"><button class="primary" data-action="details" data-id="${m.id}">Diễn biến trận đấu</button></div>`:`<div id="countdown" data-start="${m.date}"></div>
     <div class="actions"><button class="primary" data-action="remind" data-id="${m.id}">${icon('bell',18)}Nhắc tôi</button>
-    <a href="#image" data-wall="${m.id}" class="secondary">${icon('image',18)}Tạo hình nền</a></div>
+    <a href="#image" data-wall="${m.id}" class="secondary">${icon('image',18)}Tạo hình nền</a></div>`}
   </section>`;
 }
 function tick() {
   const el=$('#countdown');
   if(!el) return;
   const secs=Math.floor((Date.parse(el.dataset.start)-Date.now())/1000);
-  if(secs<0){render();return;}
+  if(secs<0){render();pollScore();return;}
   const values=[Math.floor(secs/86400),Math.floor(secs/3600)%24,Math.floor(secs/60)%60,secs%60];
   if(!el.childElementCount) el.innerHTML=['ngày','giờ','phút','giây'].map(x=>`<span><b></b> ${x}</span>`).join('<em>:</em>');
   el.querySelectorAll('b').forEach((b,i)=>{if(b.textContent!==pad(values[i])) b.textContent=pad(values[i]);});
@@ -94,20 +97,15 @@ function row(m){
     ${upcoming ? button('remind','Nhắc trận gặp '+other.name,'bell',m.id) : button('details','Chi tiết trận gặp '+other.name,'arrow',m.id)}
   </div>`;
 }
-function article(a,i) {
-  const diff=Math.floor((Date.now()/1000-a.time)/60);
-  const ago=diff<60?Math.max(1,diff)+' phút trước':diff<1440?Math.floor(diff/60)+' giờ trước':date(a.time*1000).slice(0,5);
-  return `<a class="story ${i===0?'lead':''}" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">
-    <img src="${esc(a.image)}" alt="" loading="lazy" decoding="async">
-    <div><h3>${esc(a.title)}</h3><small>VnExpress <b>·</b> ${ago}</small></div></a>`;
-}
 document.addEventListener('error',e=>{
-  if(e.target.matches?.('.story img') && !e.target.src.endsWith('/stands.webp')) e.target.src='assets/stands.webp';
+  if(e.target.matches?.('.story img,.reader .cover') && !e.target.src.endsWith('/stands.webp')) e.target.src='assets/stands.webp';
 },true);
 function home() {
-  const [next,...more]=future();
+  const current=activeGame();
+  const [next,...more]=current?[current,...future()]:future();
   return hero(next)+`<div class="columns"><div>
     ${heading('Lịch thi đấu','calendar')}<section class="panel">${more.slice(0,3).map(row).join('')||'<p class="blank">Chưa có thêm lịch đấu.</p>'}</section>
+    ${lastGame()}
     ${heading('Bảng xếp hạng','table')}${standings(true)}
     </div><div>${heading('Tin mới nhất','news')}<div class="stories">${data.news.items.slice(0,4).map(article).join('')}</div></div></div>
     ${source('games','Giờ Việt Nam (UTC+7) · ESPN')}`;
@@ -129,11 +127,14 @@ function fixtures(){
     <p class="hint">Giờ Việt Nam (UTC+7)${fixtureTab==='results'?' · Tỷ số theo thứ tự chủ nhà – khách':''}</p>
     <section class="panel">${rows||'<p class="blank">Không có trận nào trong mục này.</p>'}</section>${source('games')}`;
 }
+function squadButton(){
+  return data?.squad?'<button class="secondary squadButton" data-action="squad">Đội hình MU</button>':'';
+}
 function standings(short=false) {
   const {rows,season}=data.table.items;
   const mu=rows.findIndex(r=>r.team.id==='360');
   const start=Math.min(Math.max(0,mu-1),rows.length-3);
-  return (short?'':`<h1>Bảng xếp hạng</h1><p class="hint">Premier League · Mùa ${esc(season)}</p>`)+`<div class="panel standings">
+  return (short?'':`<div class="sectionHead"><h1>Bảng xếp hạng</h1>${squadButton()}</div><p class="hint">Premier League · Mùa ${esc(season)}</p>`)+`<div class="panel standings">
   <table><thead><tr><th>#</th><th>${short?'Premier League':'Đội bóng'}</th><th>Tr</th>${short?'':'<th>T</th><th>H</th><th>B</th>'}<th>HS</th><th>Đ</th></tr></thead>
   <tbody>${(short?rows.slice(start,start+3):rows).map(r=>`<tr class="${r.team.id==='360'?'mu':''}"><td>${r.rank}</td><td><span>${badge(r.team)}${esc(r.team.name)}</span></td><td>${r.gamesPlayed}</td>${short?'':`<td>${r.wins}</td><td>${r.ties}</td><td>${r.losses}</td>`}<td>${r.pointDifferential>0?'+':''}${r.pointDifferential}</td><td>${r.points}</td></tr>`).join('')}</tbody></table>
   </div>`+(short?'':'<p class="hint">Tr · Số trận &nbsp; T · Thắng &nbsp; H · Hòa &nbsp; B · Bại<br>HS · Hiệu số bàn thắng &nbsp; Đ · Điểm</p>'+source('table'));
@@ -143,39 +144,27 @@ function render(){
   if(!Object.keys(pages).includes(page)) page='home';
   document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+page?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   if(!data) return;
+  pendingRender=false;
   main.className='wrap '+page;
-  main.innerHTML=({home, calendar:fixtures, table:()=>standings(),news:()=>'<h1>Tin tức</h1><div class="stories">'+data.news.items.map(article).join('')+'</div>'+source('news','VnExpress'),image:wallpaper})[page]();
+  main.innerHTML=({home, calendar:fixtures, table:()=>standings(),news:newsPage,image:wallpaper})[page]();
   if(page==='image' && $('#preview')) draw();
+  else if(wallpaperBlob){ URL.revokeObjectURL(wallpaperBlob.url);wallpaperBlob=null; }
   tick();
 }
 function navigate(){
   modal.close();
   league='all'; fixtureTab='next';
+  if(location.hash!=='#news'){newsTab='latest';searchTerm='';}
+  pendingRender=false;
   render();
   window.scrollTo(0,0);
+  applyPending();
 }
 window.addEventListener('hashchange',navigate);
-async function refresh(manual=false) {
-  if(loading) return;
-  loading=true;
-  try {
-    const response=await fetch('data.json',{cache:'no-store'});
-    if(!response.ok) throw new Error();
-    const updated=await response.json();
-    if(!data||manual||(!modal.open && page!=='image')){
-      data=updated;
-      render();
-    }
-    lastRead=Date.now();
-    if(manual) toast(response.headers.has('X-Offline')?'Đang dùng dữ liệu đã lưu':'Đã tải dữ liệu mới nhất từ máy chủ');
-  } catch(e) {
-    if(!data) main.innerHTML='<div class="blank">Không tải được dữ liệu. <button class="secondary" data-action="refresh">Thử lại</button></div>';
-    else toast('Không thể kết nối. Đang dùng dữ liệu đã lưu.');
-    console.warn(e);
-  } finally {loading=false;}
-}
-
 function sheet(name,html){
+  detailRequest?.abort();
+  modal.className=name==='Bản tin'?'reading':'';
+  modal.scrollTop=0;
   modal.innerHTML=`<div class="sheetHead"><h2 id="dialog-title">${name}</h2>${button('close','Đóng','close')}</div>${html}`;
   if(!modal.open) modal.showModal();
 }
@@ -185,14 +174,6 @@ modal.addEventListener('click',e=>{
     if(e.clientY<rect.top||e.clientY>rect.bottom||e.clientX<rect.left||e.clientX>rect.right) modal.close();
   }
 });
-function details(m){
-  const canRemind=m.status==='pre' && Date.parse(m.date)>Date.now();
-  sheet('Chi tiết trận đấu',`<div class="detail">${badge(m.home)}<b>${m.score?esc(m.score.join(' – ')):kick(m)}</b>${badge(m.away)}</div>
-  <h3>${esc(title(m))}</h3><p>${esc(m.league)} · ${esc(m.venue)}<br>${day(m.date)}, ${date(m.date)} · ${kick(m)} (giờ Việt Nam)</p>
-  ${canRemind?`<button class="primary" data-action="remind" data-id="${m.id}">${icon('bell')}Nhắc tôi</button>
-  <a class="secondary" data-wall="${m.id}" href="#image">${icon('image')}Tạo hình nền</a>`:''}
-  <button class="secondary" data-action="share" data-id="${m.id}">${icon('share')}Chia sẻ</button>`);
-}
 function reminders(m){
   const url=new URL(`mu-${minutes}.ics`,location.href).href.replace(/^https?:/,'webcal:');
   sheet(m?'Nhắc trận đấu':'Thông báo trận đấu',`${m?`<h3>${esc(title(m))}</h3><p>${kick(m)} · ${date(m.date)} · Giờ Việt Nam</p>`:''}
@@ -206,9 +187,9 @@ function reminders(m){
 }
 function settings(){
   sheet('United VN',`<h3>Cài trên iPhone</h3><p>Mở trang này bằng Safari, chạm Chia sẻ ${icon('share',16)}, chọn <b>Thêm vào Màn hình chính</b> rồi chạm Thêm.</p>
-    <h3>Dữ liệu ứng dụng</h3><p>Giờ Việt Nam (UTC+7) · Tự cập nhật mỗi giờ khi nguồn dữ liệu khả dụng.</p>
-    ${data?['games','table','news'].map((k,i)=>source(k,['Lịch đấu','Bảng xếp hạng','Tin tức'][i])).join(''):''}
-    <button class="secondary" data-action="refresh">${icon('refresh')}Tải lại dữ liệu</button>
+    <h3>Dữ liệu ứng dụng</h3><p>Giờ Việt Nam (UTC+7) · Máy chủ kiểm tra dữ liệu mỗi 30 phút. Khi có trận, app kiểm tra tỷ số mỗi phút trong lúc mở. Dữ liệu có thể chậm tùy nguồn.</p>
+    ${data?['games','table','news','squad'].filter(k=>data[k]).map((k,i)=>source(k,['Lịch đấu','Bảng xếp hạng','Tin tức','Đội hình'][i])).join(''):''}
+    ${squadButton()}<button class="secondary" data-action="refresh">${icon('refresh')}Tải lại dữ liệu</button>
     <p>Ứng dụng của người hâm mộ, độc lập với Manchester United. Dữ liệu bóng đá từ ESPN. Tin tức và ảnh bài viết từ VnExpress.</p>`);
 }
 async function share(m){
@@ -298,6 +279,7 @@ async function draw(){
     print(game.venue,1820,37);
     print('U N I T E D   V N',2080,31);
     const blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.94));
+    c.width=c.height=1;
     if(!blob) throw Error();
     if(!save.isConnected || version!==drawing) return;
     if(wallpaperBlob) URL.revokeObjectURL(wallpaperBlob.url);
@@ -348,18 +330,110 @@ document.addEventListener('click',e=>{
     case 'settings': settings();break;
     case 'reminders': reminders();break;
     case 'remind': reminders(m);break;
+    case 'squad': squadView();break;
+    case 'retry': if(m) updateDetail(m);break;
     case 'details': details(m);break;
     case 'refresh': modal.close();refresh(true);break;
     case 'save': saveImage();break;
   }
 });
-refresh();
-setInterval(()=>{ if(!document.hidden) tick(); },1000);
-function resume(){
-  if(document.hidden) return;
-  if(Date.now()-lastRead>900000) refresh();
-  else tick();
+let failed=false, pendingRender=false, timer, snapshot='', versionChange=false;
+function connection(isOffline){
+  failed=isOffline;
+  $('#network').hidden=!failed;
+  $('#network').textContent=failed?'Chưa kết nối được máy chủ · Đang dùng dữ liệu đã lưu':'';
 }
-document.addEventListener('visibilitychange',resume);
-setInterval(resume,900000);
-if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(console.warn);
+function validData(d){
+  return d?.games?.items?.length && d.games.items.every(m=>m.home?.name&&m.away?.name&&Number.isFinite(Date.parse(m.date))&&/^\d+$/.test(m.id)) &&
+    d?.table?.items?.rows?.length===20 && d?.news?.items?.length>0 && ['games','news','table'].every(k=>Number.isFinite(Date.parse(d[k].updated)));
+}
+function accept(updated){
+  if(!validData(updated)) throw Error('Dữ liệu không đầy đủ');
+  const next=JSON.stringify(updated);
+  if(next===snapshot) return;
+  const previous=data;
+  applyLive(updated.games.items);
+  data=updated;
+  snapshot=next;
+  if(!previous){render();return;}
+  if(modal.open && $('#matchInfo')){
+    const match=data.games.items.find(m=>m.id===$('#matchInfo').dataset.match);
+    if(match){
+      $('#detailScore').textContent=match.score?.join(' – ')||kick(match);
+      updateDetail(match);
+    }
+  }
+  if(page==='image'){
+    if(JSON.stringify(previous.games.items)!==JSON.stringify(updated.games.items)) render();
+  } else if(modal.open||document.activeElement?.matches('input,select')) pendingRender=true;
+  else render();
+}
+function applyPending(){
+  if(modal.open) return;
+  if(pendingRender && !document.activeElement?.matches('input,select')){
+    pendingRender=false;
+    render();
+  }
+  if(versionChange && page!=='image' && !document.querySelector('input:focus')) location.reload();
+}
+async function refresh(manual=false) {
+  if(loading) return;
+  loading=true;
+  const abort=new AbortController(), stop=setTimeout(()=>abort.abort(),12000);
+  try {
+    if(!data && 'caches' in window){
+      try{
+        const cache=await caches.match('data.json');
+        if(cache) accept(await cache.json());
+      }catch{}
+    }
+    const response=await fetch('data.json',{cache:'no-store',signal:abort.signal});
+    if(!response.ok) throw Error();
+    accept(await response.json());
+    connection(response.headers.has('X-Offline'));
+    if(manual) toast(failed?'Đang dùng dữ liệu đã lưu':'Đã kiểm tra dữ liệu mới nhất');
+  } catch(e) {
+    connection(true);
+    if(!data){
+      $('#network').hidden=true;
+      main.innerHTML='<div class="blank">Không tải được dữ liệu. <button class="secondary" data-action="refresh">Thử lại</button></div>';
+    }
+    if(manual) toast('Không thể kết nối. Vui lòng thử lại.');
+  } finally {
+    loading=false;
+    lastRead=Date.now();
+    clearTimeout(stop);
+    pollScore();
+  }
+}
+function resume(force=false){
+  clearInterval(timer);
+  if(document.hidden) return;
+  function check(){
+    if(page==='home' && $('.liveInfo') && !activeGame()) render();
+    tick();
+    pollScore();
+    if(Date.now()-lastRead>(failed?60000:300000)) refresh();
+    document.querySelectorAll('[data-time]').forEach(el=>{el.textContent=age(Number(el.dataset.time));});
+  }
+  if(force||Date.now()-lastRead>60000) refresh();
+  check();
+  timer=setInterval(check,15000);
+}
+modal.addEventListener('close',()=>{detailRequest?.abort();applyPending();});
+document.addEventListener('focusout',()=>setTimeout(applyPending,100));
+document.addEventListener('visibilitychange',()=>resume());
+window.addEventListener('online',()=>resume(true));
+window.addEventListener('offline',()=>connection(true));
+window.addEventListener('pageshow',e=>{if(e.persisted) resume(true);});
+if('serviceWorker' in navigator){
+  const controlled=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(controlled){versionChange=true;applyPending();}
+  });
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+    setInterval(()=>{if(!document.hidden) reg.update().catch(()=>{});},3600000);
+  }).catch(console.warn);
+}
+resume();
+setInterval(()=>{if(!document.hidden && page==='home') tick();},1000);

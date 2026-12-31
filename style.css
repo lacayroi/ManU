@@ -146,7 +146,7 @@ main{padding:18px 0 calc(90px + env(safe-area-inset-bottom))}
 .columns{display:flex;flex-direction:column;gap:0}
 .columns>div:first-child{display:contents}
 .columns>div:last-child{order:1}
-.columns .heading:nth-child(3),.columns .standings{order:2}
+
 .top{height:68px}
 .faceoff{max-width:570px}
 .club img{width:90px;height:90px}
@@ -224,3 +224,89 @@ dialog{padding:18px}
 .hero{padding-inline:8px}.actions>*{font-size:12px}
 #countdown{gap:5px}
 }
+
+#network{padding:10px 12px;font-size:12px;text-align:center;background:#3c301b;color:#ffdfac}
+.venue{margin-inline:auto;min-height:28px}
+.liveInfo{font-size:13px}
+.lastGame,.sectionHead,.bar,.byline,.h2h,.goal{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lastGame{width:100%;padding:15px 19px;margin-top:12px;text-align:left}
+.lastGame>span:first-child{flex:1}
+.lastGame small{margin:0 0 6px}
+.lastGame strong{letter-spacing:-.3px}
+.lastGame svg{color:var(--muted)}
+.streak{display:flex;gap:4px}
+.streak b{display:grid;place-items:center;background:#86889642;color:#d8d8e1;font-size:11px;line-height:1;width:22px;height:22px;border-radius:6px}
+.streak .formW{background:#20825c50;color:#71f1b2}
+.streak .formL{background:#fc30492e;color:#ff7785}
+.sectionHead h1{margin:0}
+.squadButton{font-size:13px;padding:0 13px;min-height:39px}
+.newsFilters{margin-bottom:18px}
+#search{background:var(--panel);border:1px solid #ffffff25;border-radius:12px;min-width:0;padding:0 15px;color:inherit;font:inherit;font-size:16px;min-height:46px}
+.story{width:100%;text-align:left}
+dialog{width:min(490px,94vw);overscroll-behavior:contain;max-height:min(88vh,calc(100dvh - 60px))}
+dialog[open] .sheetHead{position:sticky;top:-24px;padding:18px 0 12px;background:#1a1b21;z-index:2;margin:-20px 0 14px}
+dialog.reading{width:min(640px,95vw)}
+body:has(dialog[open]){overflow:hidden}
+.reader .cover{display:block;width:100%;aspect-ratio:1.88;object-fit:cover;border-radius:14px;margin-bottom:17px}
+.reader h2{font-size:23px;line-height:1.3}
+.byline{margin-top:10px}
+.byline .secondary{font-size:13px;margin:0;padding:0 14px;min-height:39px;width:auto}
+.byline small{margin:0;line-height:1.5}
+.reader p{color:#ececf2;font-size:17px;line-height:1.65}
+.copySource{font-size:13px;color:#c0c0c9;overflow-wrap:anywhere;text-align:left;padding:9px 0}
+.reader .heading h2,#matchInfo .heading h2{font-size:17px}
+.reader .heading,#matchInfo .heading{margin:16px 0 7px}
+#matchInfo{font-size:13px}
+#matchInfo .bar,.goal,.h2h{margin-top:13px;line-height:1.4}
+.goal,.h2h{padding-bottom:10px;border-bottom:1px solid #ffffff12}
+.goal small,.h2h small{margin:0}
+.h2h{display:grid;grid-template-columns:42px 1fr auto 1fr;font-size:12px;text-align:right}
+.h2h b{white-space:nowrap;font-size:14px}
+.h2h span:last-child{text-align:left}
+.track{overflow:hidden;display:flex;height:5px;background:#999dab;border-radius:8px;margin:7px 0}
+.track i{background:var(--red)}
+.track.reverse{background:var(--red)}
+.track.reverse i{background:#999dab}
+.lineup{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lineup p{font-size:12px;margin:9px 0;color:#eee;line-height:1.5}
+.lineup b{font-weight:500;color:var(--muted);margin-right:2px}
+.players .role{font-weight:700;text-align:left;background:#ffffff08;padding:10px}
+.players td{padding-block:10px}
+@media(max-width:850px){
+  .columns .lastGame{order:0}
+  .columns .heading:nth-of-type(2),.columns .standings{order:2}
+}
+@media(max-width:600px){
+  .lastGame{padding:12px;gap:6px;font-size:13px}
+  .streak{gap:3px}.streak b{width:19px;height:19px;font-size:10px;border-radius:5px}
+  .lastGame>svg{width:13px}
+  .lastGame small{font-size:10.5px}
+  .sectionHead h1{font-size:22px}
+  .newsFilters{gap:9px}
+  #search{flex:1;padding:0 9px}
+  .reader h2{font-size:20px}
+  .reader .heading h2{font-size:17px}
+  .reader p{font-size:16px}
+  dialog[open] .sheetHead{top:-18px;margin-top:-14px;padding-top:12px}
+  .reader .story img{width:86px;height:64px}
+  .players td:nth-child(2){width:51%}
+  .squadButton{font-size:12px;padding:0 10px}
+}
+@media(max-width:355px){
+  .sectionHead h1{font-size:19px}
+  .newsFilters .tabs button{padding:0 7px}
+  .lastGame>svg{display:none}
+}
+.art{position:relative;isolation:isolate;background:#350103 url(assets/stands.webp) center/cover;border-radius:11px;display:flex;align-items:center;justify-content:center;gap:6%;width:122px;height:78px;flex:none}
+.story:not(.lead) .art .badge,.art .badge{width:28%;height:auto;object-fit:contain;background:none;border-radius:0}
+.art b{font:800 19px Barlow}
+.reader .art.cover,.lead .art{display:flex;justify-content:center;align-items:center;height:auto}
+.reader .art.cover b,.lead .art b{font-size:34px}
+.lead .art{position:absolute;inset:0;z-index:-2;width:100%;padding-bottom:55px}
+.lead .art .badge{width:19%;position:static}
+.context{background:#ffffff07;border:1px solid #ffffff10;border-radius:14px;padding:12px 14px;margin:10px 0}
+.context>small{margin:0 0 10px;color:#ff6876;font-weight:600}
+.context button{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;padding:5px 0;font-size:14px;font-weight:650}
+.context button+button{margin-top:6px;border-top:1px solid var(--line);padding-top:11px}
+@media(min-width:601px){.news .story:not(.lead) .art{width:160px;height:96px}}
+@media(max-width:600px){.story:not(.lead) .art{width:104px;height:71px}.reader .story:not(.lead) .art{width:86px;height:64px}}

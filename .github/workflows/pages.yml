@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '23 * * * *'
+    - cron: '13,43 * * * *'
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,7 +23,7 @@ jobs:
           python3 scripts/refresh.py
           sed -i "s/united-v1/united-${GITHUB_SHA}/" sw.js
           mkdir public
-          cp -r assets teams events *.html *.css *.js *.webmanifest *.ics data.json public/
+          cp -r assets teams events *.html *.css *.js *.webmanifest *.ics data.json details.json public/
       - uses: actions/upload-pages-artifact@v5
         with:
           path: public
